@@ -9,6 +9,11 @@ Self-hosted Bitwarden-совместимый сервер в закрытой с
 
 **Стек:** Docker, Docker Compose, Nginx Proxy Manager, MariaDB, UFW, OpenSSL, Active Directory DNS
 
+### [Graylog: централизованный сбор и анализ логов](graylog-runbook/)
+Сбор логов со всей инфраструктуры (18 MikroTik, ~17 Windows-серверов с 2 контроллерами домена, 8 Linux-хостов) в единую систему. Развёртывание Graylog 7.2 в Docker Compose (Data Node, MongoDB). Настройка аудита Windows через GPO, управление агентами через Sidecar, сбор syslog с MikroTik через Ansible. Кастомный переходник на Python для отправки алертов в Telegram с разбором событий AD и защитой от дублей.
+
+**Стек:** Graylog 7.2, OpenSearch (Data Node), MongoDB, Docker Compose, Ansible, Graylog Sidecar, Winlogbeat, rsyslog, Python 3, GPO
+
 ### [Zabbix: мониторинг инфраструктуры и SMART-дисков](zabbix-monitoring/)
 Мониторинг Windows-рабочих станций на 18 подсетях с упором на раннее обнаружение отказов дисков. Массовое развёртывание агента через GPO, автообнаружение хостов по всем подсетям, SMART-мониторинг (SSD/NVMe/HDD) через Dependent items и JavaScript-предобработку без скриптов на хостах, автоматизация через Zabbix API на Python.
 

@@ -1,0 +1,28 @@
+---
+# Единый часовой пояс на всех роутерах. Где уже стоит нужный, ничего не меняется.
+- name: Часовой пояс MikroTik
+  hosts: mikrotiks
+  gather_facts: false
+  vars:
+    tz_name: "Asia/Irkutsk"
+  tasks:
+    - name: Проверить пояс и изменить, если он другой
+      community.routeros.command:
+        commands:
+          - >-
+            :if ([/system clock get time-zone-name] != "{{ tz_name }}") do={
+            /system clock set time-zone-autodetect=no time-zone-name={{ tz_name }};
+            :put "CHANGED" } else={ :put "OK" }
+      register: tz
+      changed_when: "'CHANGED' in tz.stdout[0]"
+
+    - name: Текущее время и пояс
+      community.routeros.command:
+        commands:
+          - /system clock print
+      register: clk
+      changed_when: false
+
+    - name: Результат
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ clk.stdout_lines[0] | join(' ') }}"

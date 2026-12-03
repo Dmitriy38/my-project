@@ -1,0 +1,63 @@
+# Graylog 7.2 + Data Node (OpenSearch внутри) + MongoDB, один узел каждого типа.
+# Секреты берутся из .env (см. .env.example). Замените 192.0.2.10 на адрес вашей ВМ.
+services:
+  mongodb:
+    image: "mongo:7.0"
+    hostname: "mongodb"
+    volumes:
+      - "mongodb-data:/data/db"
+    networks: [graylog]
+    restart: "on-failure"
+
+  datanode:
+    image: "${DATANODE_IMAGE:-graylog/graylog-datanode:7.2}"
+    hostname: "datanode"
+    depends_on: [mongodb]
+    environment:
+      GRAYLOG_DATANODE_NODE_ID_FILE: "/var/lib/graylog-datanode/node-id"
+      GRAYLOG_DATANODE_PASSWORD_SECRET: "${GRAYLOG_PASSWORD_SECRET:?задайте в .env}"
+      GRAYLOG_DATANODE_MONGODB_URI: "mongodb://mongodb:27017/graylog"
+      # Размер heap OpenSearch. Имя переменной сверьте с документацией Data Node вашей версии.
+      GRAYLOG_DATANODE_OPENSEARCH_HEAP: "3g"
+    ulimits:
+      memlock: { hard: -1, soft: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    volumes:
+      - "datanode-data:/var/lib/graylog-datanode"
+    networks: [graylog]
+    restart: "on-failure"
+
+  graylog:
+    image: "${GRAYLOG_IMAGE:-graylog/graylog:7.2}"
+    hostname: "graylog"
+    depends_on: [mongodb]
+    entrypoint: "/docker-entrypoint.sh"
+    environment:
+      GRAYLOG_NODE_ID_FILE: "/usr/share/graylog/data/data/node-id"
+      GRAYLOG_PASSWORD_SECRET: "${GRAYLOG_PASSWORD_SECRET:?задайте в .env}"
+      GRAYLOG_ROOT_PASSWORD_SHA2: "${GRAYLOG_ROOT_PASSWORD_SHA2:?задайте в .env}"
+      GRAYLOG_HTTP_EXTERNAL_URI: "http://192.0.2.10:9000/"
+      GRAYLOG_MONGODB_URI: "mongodb://mongodb:27017/graylog"
+      GRAYLOG_ROOT_TIMEZONE: "Asia/Irkutsk"
+      GRAYLOG_SERVER_JAVA_OPTS: "-Xms2g -Xmx2g"
+    ports:
+      - "9000:9000"         # веб-интерфейс и REST API
+      - "514:1514/udp"      # syslog (MikroTik и др.)
+      - "514:1514/tcp"      # syslog (Linux, rsyslog)
+      - "5044:5044"         # Beats (Winlogbeat через Sidecar)
+      - "12201:12201/udp"   # GELF
+    volumes:
+      - "graylog-data:/usr/share/graylog/data"
+      - "graylog-journal:/usr/share/graylog/data/journal"
+    networks: [graylog]
+    restart: "on-failure"
+
+networks:
+  graylog:
+    driver: bridge
+
+volumes:
+  mongodb-data:
+  datanode-data:
+  graylog-data:
+  graylog-journal:

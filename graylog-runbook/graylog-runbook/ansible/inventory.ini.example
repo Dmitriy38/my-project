@@ -1,0 +1,10 @@
+# Пример инвентаря. Пароли храните в ansible-vault, не в открытом виде.
+[mikrotiks]
+router_1 ansible_host=192.0.2.101
+router_2 ansible_host=192.0.2.102
+
+[mikrotiks:vars]
+ansible_connection=ansible.netcommon.network_cli
+ansible_network_os=community.routeros.routeros
+ansible_user=ansible
+ansible_ssh_private_key_file=~/.ssh/id_ed25519

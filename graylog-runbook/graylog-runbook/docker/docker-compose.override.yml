@@ -1,0 +1,13 @@
+# Подхватывается автоматически вместе с docker-compose.yml.
+# Контейнер-переходник Graylog -> Telegram (порты наружу не публикуются).
+services:
+  tg-relay:
+    image: python:3.12-alpine
+    command: ["python", "-u", "/app/relay.py"]
+    environment:
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:?задайте в .env}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:?задайте в .env}"
+    volumes:
+      - "./relay/relay.py:/app/relay.py:ro"
+    networks: [graylog]
+    restart: unless-stopped
