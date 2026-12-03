@@ -1,0 +1,36 @@
+---
+# RouterOS 7.x: отправка логов на Graylog. Идемпотентно: существующие объекты не дублируются.
+# Коллекции: ansible-galaxy collection install community.routeros ansible.netcommon
+- name: Настройка отправки логов MikroTik на Graylog
+  hosts: mikrotiks
+  gather_facts: false
+  vars:
+    graylog_ip: "192.0.2.10"
+  tasks:
+    - name: 1. Действие отправки на Graylog (если не создано)
+      community.routeros.command:
+        commands:
+          - >-
+            :if ([:len [/system logging action find name=graylog]] = 0) do={
+            /system logging action add name=graylog target=remote
+            remote={{ graylog_ip }} remote-port=514 remote-protocol=udp
+            remote-log-format=syslog syslog-facility=daemon }
+
+    - name: 2. Правила логирования по топикам (если не созданы)
+      community.routeros.command:
+        commands:
+          - >-
+            :foreach t in={"account";"system";"critical";"error";"warning"} do={
+            :if ([:len [/system logging find action=graylog topics=$t]] = 0) do={
+            /system logging add action=graylog topics=$t } }
+
+    - name: 3. Проверка того, что получилось
+      community.routeros.command:
+        commands:
+          - /system logging print where action=graylog
+      register: result
+      changed_when: false
+
+    - name: 4. Вывод результата
+      ansible.builtin.debug:
+        var: result.stdout_lines

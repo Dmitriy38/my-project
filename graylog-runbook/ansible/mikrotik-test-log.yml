@@ -1,0 +1,11 @@
+---
+# Проверка доставки: пишет тестовую строку в журнал каждого роутера.
+# В Graylog: поток network-syslog, запрос "graylog-test", список значений поля source.
+- name: Тест логов MikroTik -> Graylog
+  hosts: mikrotiks
+  gather_facts: false
+  tasks:
+    - name: Тестовое сообщение в лог
+      community.routeros.command:
+        commands:
+          - /log warning message="graylog-test"

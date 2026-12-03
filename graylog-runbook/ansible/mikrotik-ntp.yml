@@ -1,0 +1,32 @@
+---
+# Проверка и исправление NTP. Роутеры со статусом synchronized не трогаются.
+# Зачем: часы роутера влияют на алерты Graylog (окно поиска идёт по времени сообщения).
+- name: Проверка и исправление NTP на MikroTik
+  hosts: mikrotiks
+  gather_facts: false
+  tasks:
+    - name: Исправить NTP, если не синхронизирован
+      community.routeros.command:
+        commands:
+          - >-
+            :if ([/system ntp client get status] != "synchronized") do={
+            /system ntp client set enabled=yes servers=ru.pool.ntp.org,0.ru.pool.ntp.org;
+            :put "CHANGED" } else={ :put "OK" }
+      register: fix
+      changed_when: "'CHANGED' in fix.stdout[0]"
+
+    - name: Подождать синхронизацию
+      ansible.builtin.pause:
+        seconds: 60
+
+    - name: Статус и время
+      community.routeros.command:
+        commands:
+          - /system ntp client print
+          - /system clock print
+      register: res
+      changed_when: false
+
+    - name: Итог
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} | {{ res.stdout_lines[0] | select('search','status') | join(' ') }} | {{ res.stdout_lines[1] | select('search','time:|date:|time-zone-name') | join(' ') }}"

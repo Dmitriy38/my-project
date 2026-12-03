@@ -1,0 +1,16 @@
+# Конфигурация Sidecar для рядовых Windows-серверов (метка назначения: default).
+output.logstash:
+  hosts: ["192.0.2.10:5044"]
+path:
+  data: C:\Program Files\Graylog\sidecar\cache\winlogbeat\data
+  logs: C:\Program Files\Graylog\sidecar\logs
+tags:
+  - windows
+winlogbeat.event_logs:
+  - name: System
+    level: critical, error, warning
+  - name: Application
+    level: critical, error
+  - name: Security
+    # входы и выходы, смена политик аудита, учётки и группы, блокировки, очистка журнала
+    event_id: 4624, 4625, 4634, 4647, 4648, 4672, 4719, 4720, 4722-4726, 4728, 4732, 4740, 4756, 1102

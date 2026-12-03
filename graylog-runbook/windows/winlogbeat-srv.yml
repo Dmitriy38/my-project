@@ -1,0 +1,14 @@
+# Конфигурация Sidecar для контроллеров домена (метка назначения: dc).
+# Успешные входы (4624/4634) намеренно не собираются: на контроллерах их тысячи.
+output.logstash:
+  hosts: ["192.0.2.10:5044"]
+path:
+  data: C:\Program Files\Graylog\sidecar\cache\winlogbeat\data
+  logs: C:\Program Files\Graylog\sidecar\logs
+winlogbeat.event_logs:
+  - name: System
+    level: critical, error
+  - name: Security
+    # 4625/4771/4776 неудачные входы (NTLM, Kerberos); 4720-4726 учётки; 4727-4735, 4754-4758 группы;
+    # 4719 смена аудита; 4740 блокировка; 4741 компьютер; 5136 изменения объектов AD; 1102 очистка журнала
+    event_id: 4624, 4625, 4634, 4647, 4648, 4672, 4719, 4720, 4722-4726, 4728, 4732, 4740, 4756, 1102
